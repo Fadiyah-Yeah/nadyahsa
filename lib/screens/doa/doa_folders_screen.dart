@@ -50,7 +50,7 @@ class DoaFoldersScreen extends StatelessWidget {
                       height: 36,
                       decoration: BoxDecoration(
                         color: color,
-                        shape: BoxShape.circle,
+                        shape: BoxShape.circle, 
                         border: Border.all(
                           color: isSelected
                               ? AppColors.textPrimary
