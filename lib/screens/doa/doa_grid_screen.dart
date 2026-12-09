@@ -179,9 +179,7 @@ class DoaGridScreen extends StatelessWidget {
                           context,
                           MaterialPageRoute(
                             builder: (_) => DoaSlideScreen(
-                              folderTitle: folder.name,
-                              hexColor: folder.colorHex,
-                              doaList: folder.items,
+                              folderId: folder.id,
                               initialIndex: index,
                             ),
                           ),
