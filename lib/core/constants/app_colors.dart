@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 /// Palet warna Pastel Oil Painting sesuai color chart referensi Nadyahsa.
 class AppColors {
@@ -26,7 +26,7 @@ class AppColors {
   static const Color borderSoft = Color(0xFFE8E2D9);
 
   /// Daftar opsi warna pastel & tekstur kanvas untuk folder Doa / Dzikir
-  static const List> folderThemes = [
+  static const List< Map<String, dynamic> > folderThemes = [
     {
       'name': 'Sky Blue',
       'hex': 'FFA9C6DE',
