@@ -150,7 +150,7 @@ class DzikirListScreen extends StatelessWidget {
                   onPressed: () => _showAddDzikirSheet(context, folder),
                   icon: const Icon(Icons.add_rounded),
                   style: IconButton.styleFrom(
-                    backgroundColor: AppColors.lilacLavender.withOpacity(0.45),
+                    backgroundColor: AppColors.lilacLavender.withValues(alpha: 0.45),
                   ),
                 ),
               ),
@@ -163,7 +163,7 @@ class DzikirListScreen extends StatelessWidget {
               : ListView.separated(
                   padding: const EdgeInsets.all(18),
                   itemCount: folder.items.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
                     final dzikir = folder.items[index];
                     final isReached = dzikir.currentCount >= dzikir.targetCount;
@@ -187,8 +187,8 @@ class DzikirListScreen extends StatelessWidget {
                             height: 46,
                             decoration: BoxDecoration(
                               color: isReached
-                                  ? AppColors.coralPink.withOpacity(0.35)
-                                  : AppColors.lilacLavender.withOpacity(0.35),
+                                  ? AppColors.coralPink.withValues(alpha: 0.35)
+                                  : AppColors.lilacLavender.withValues(alpha: 0.35),
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Center(
@@ -232,7 +232,7 @@ class DzikirListScreen extends StatelessWidget {
                                 horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
                               color: isReached
-                                  ? AppColors.coralPink.withOpacity(0.28)
+                                  ? AppColors.coralPink.withValues(alpha: 0.28)
                                   : AppColors.cloudCream,
                               borderRadius: BorderRadius.circular(12),
                             ),
