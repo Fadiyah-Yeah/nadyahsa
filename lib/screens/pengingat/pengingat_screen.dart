@@ -160,7 +160,7 @@ class PengingatScreen extends StatelessWidget {
               onPressed: () => _showAddCustomReminderSheet(context),
               icon: const Icon(Icons.alarm_add_rounded),
               style: IconButton.styleFrom(
-                backgroundColor: AppColors.sageGreen.withOpacity(0.45),
+                backgroundColor: AppColors.sageGreen.withValues(alpha: 0.45),
               ),
             ),
           ),
@@ -304,7 +304,7 @@ class PengingatScreen extends StatelessWidget {
             ),
           Switch(
             value: reminder.isEnabled,
-            activeColor: AppColors.sageGreen,
+            activeThumbColor: AppColors.sageGreen,
             onChanged: (val) async {
               reminder.isEnabled = val;
               await reminder.save();
