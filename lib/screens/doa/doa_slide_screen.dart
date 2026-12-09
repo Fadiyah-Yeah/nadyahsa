@@ -1,21 +1,18 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:nadyasa/core/constants/app_colors.dart';
 import 'package:nadyasa/models/doa_model.dart';
 import 'package:nadyasa/widgets/impasto_card.dart';
 
 class DoaSlideScreen extends StatefulWidget {
-  final String folderTitle;
-  final String hexColor;
-  final List< DoaItemModel > doaList;
+  final String folderId;
   final int initialIndex;
 
   const DoaSlideScreen({
     super.key,
-    required this.folderTitle,
-    required this.hexColor,
-    required this.doaList,
+    required this.folderId,
     this.initialIndex = 0,
   });
 
@@ -35,10 +32,14 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex.clamp(0, widget.doaList.length - 1);
+    final box = Hive.box< DoaFolderModel >('doa_folders_box');
+    final folder = box.get(widget.folderId);
+    final total = folder?.items.length ?? 1;
+    _currentIndex = widget.initialIndex.clamp(0, max(0, total - 1));
+
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 180),
     );
     _offsetAnimation = Tween< Offset >(
       begin: Offset.zero,
@@ -55,54 +56,50 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
   void _onPanUpdate(DragUpdateDetails details) {
     if (_isAnimatingOut) return;
     setState(() {
-      _dragOffset += details.delta;
+      _dragOffset += Offset(details.delta.dx * 1.15, details.delta.dy * 0.45);
     });
   }
 
-  void _onPanEnd(DragEndDetails details) {
+  void _onPanEnd(DragEndDetails details, int totalItems) {
     if (_isAnimatingOut) return;
     final screenWidth = MediaQuery.of(context).size.width;
     final velocityX = details.velocity.pixelsPerSecond.dx;
 
-    // Ambang batas jarak tarik atau kecepatan flick ("sat-set")
     final bool isSwiped =
-        _dragOffset.dx.abs() > screenWidth * 0.25 || velocityX.abs() > 650;
+        _dragOffset.dx.abs() > screenWidth * 0.18 || velocityX.abs() > 350;
 
-    if (isSwiped && widget.doaList.length > 1) {
+    if (isSwiped && totalItems > 1) {
       final direction = _dragOffset.dx != 0
           ? _dragOffset.dx.sign
-          : (velocityX != 0 ? velocityX.sign : 1.0);
-      _animateCardOut(direction);
+          : (velocityX != 0 ? velocityX.sign : -1.0);
+      _animateCardOut(direction, totalItems);
     } else {
       _animateCardBack();
     }
   }
 
-  void _animateCardOut(double direction) {
+  void _animateCardOut(double direction, int totalItems) {
     setState(() => _isAnimatingOut = true);
-    HapticFeedback.lightImpact();
+    HapticFeedback.mediumImpact();
 
     final screenWidth = MediaQuery.of(context).size.width;
     final targetOffset =
-        Offset(direction * screenWidth * 1.4, _dragOffset.dy * 1.2);
+        Offset(direction * screenWidth * 1.5, _dragOffset.dy * 1.1);
 
     _offsetAnimation = Tween< Offset >(
       begin: _dragOffset,
       end: targetOffset,
     ).animate(
-      CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic),
+      CurvedAnimation(parent: _animController, curve: Curves.easeOutQuart),
     );
 
     _animController.forward(from: 0).then((_) {
       if (!mounted) return;
       setState(() {
         if (direction < 0) {
-          // Geser kiri -> Doa berikutnya
-          _currentIndex = (_currentIndex + 1) % widget.doaList.length;
+          _currentIndex = (_currentIndex + 1) % totalItems;
         } else {
-          // Geser kanan -> Doa sebelumnya
-          _currentIndex =
-              (_currentIndex - 1 + widget.doaList.length) % widget.doaList.length;
+          _currentIndex = (_currentIndex - 1 + totalItems) % totalItems;
         }
         _dragOffset = Offset.zero;
         _isAnimatingOut = false;
@@ -135,10 +132,31 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
 
   @override
   Widget build(BuildContext context) {
-    final accentColor = AppColors.colorFromHex(widget.hexColor);
-    final texturePath = AppColors.textureForHex(widget.hexColor);
-    final total = widget.doaList.length;
-    final nextIndex = (_currentIndex + 1) % total;
+    final box = Hive.box< DoaFolderModel >('doa_folders_box');
+    final folder = box.get(widget.folderId);
+
+    if (folder == null || folder.items.isEmpty) {
+      return Scaffold(
+        backgroundColor: AppColors.cloudCream,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+        ),
+        body: const Center(
+          child: Text(
+            'Belum ada doa di folder ini',
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+        ),
+      );
+    }
+
+    final doaList = folder.items;
+    final total = doaList.length;
+    final safeIndex = _currentIndex.clamp(0, total - 1);
+    final nextIndex = (safeIndex + 1) % total;
+    final accentColor = AppColors.colorFromHex(folder.colorHex);
+    final texturePath = AppColors.textureForHex(folder.colorHex);
 
     return Scaffold(
       backgroundColor: AppColors.cloudCream,
@@ -156,7 +174,7 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
         title: Column(
           children: [
             Text(
-              widget.folderTitle,
+              folder.name,
               style: const TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 16,
@@ -164,7 +182,7 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
               ),
             ),
             Text(
-              '${_currentIndex + 1} dari $total',
+              '${safeIndex + 1} dari $total',
               style: const TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 12,
@@ -176,108 +194,66 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
         centerTitle: true,
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    // Layer belakang: Kartu berikutnya sudah mengintip di tumpukan
-                    if (total > 1)
-                      AnimatedBuilder(
-                        animation: _animController,
-                        builder: (context, child) {
-                          final currentDx = _isAnimatingOut
-                              ? _offsetAnimation.value.dx
-                              : _dragOffset.dx;
-                          final progress =
-                              (currentDx.abs() / 160).clamp(0.0, 1.0);
-                          final scale = 0.93 + (0.07 * progress);
-                          final dyOffset = 14.0 * (1.0 - progress);
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              if (total > 1)
+                AnimatedBuilder(
+                  animation: _animController,
+                  builder: (context, child) {
+                    final currentDx = _isAnimatingOut
+                        ? _offsetAnimation.value.dx
+                        : _dragOffset.dx;
+                    final progress = (currentDx.abs() / 120).clamp(0.0, 1.0);
+                    final scale = 0.94 + (0.06 * progress);
+                    final dyOffset = 12.0 * (1.0 - progress);
 
-                          return Transform.translate(
-                            offset: Offset(0, dyOffset),
-                            child: Transform.scale(
-                              scale: scale,
-                              child: Opacity(
-                                opacity: 0.65 + (0.35 * progress),
-                                child: _buildDoaCard(
-                                  widget.doaList[nextIndex],
-                                  accentColor,
-                                  texturePath,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-
-                    // Layer depan: Kartu aktif yang bisa di-swipe cepat
-                    GestureDetector(
-                      onPanUpdate: _onPanUpdate,
-                      onPanEnd: _onPanEnd,
-                      child: AnimatedBuilder(
-                        animation: _animController,
-                        builder: (context, child) {
-                          final offset = _isAnimatingOut
-                              ? _offsetAnimation.value
-                              : _dragOffset;
-                          final angle = (offset.dx / 320) * (pi / 11);
-
-                          return Transform.translate(
-                            offset: offset,
-                            child: Transform.rotate(
-                              angle: angle,
-                              child: child,
-                            ),
-                          );
-                        },
-                        child: _buildDoaCard(
-                          widget.doaList[_currentIndex],
-                          accentColor,
-                          texturePath,
+                    return Transform.translate(
+                      offset: Offset(0, dyOffset),
+                      child: Transform.scale(
+                        scale: scale,
+                        child: Opacity(
+                          opacity: 0.72 + (0.28 * progress),
+                          child: _buildDoaCard(
+                            doaList[nextIndex],
+                            accentColor,
+                            texturePath,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    );
+                  },
+                ),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onPanUpdate: _onPanUpdate,
+                onPanEnd: (details) => _onPanEnd(details, total),
+                child: AnimatedBuilder(
+                  animation: _animController,
+                  builder: (context, child) {
+                    final offset =
+                        _isAnimatingOut ? _offsetAnimation.value : _dragOffset;
+                    final angle = (offset.dx / 280) * (pi / 10);
+
+                    return Transform.translate(
+                      offset: offset,
+                      child: Transform.rotate(
+                        angle: angle,
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: _buildDoaCard(
+                    doaList[safeIndex],
+                    accentColor,
+                    texturePath,
+                  ),
                 ),
               ),
-            ),
-
-            // Navigasi tombol cepat & petunjuk gesture di bawah
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 4, 24, 20),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _circleActionButton(
-                    icon: Icons.arrow_back_rounded,
-                    color: accentColor,
-                    onTap: total > 1 && !_isAnimatingOut
-                        ? () => _animateCardOut(1.0)
-                        : null,
-                  ),
-                  const Text(
-                    'Geser kartu kiri / kanan',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  _circleActionButton(
-                    icon: Icons.arrow_forward_rounded,
-                    color: accentColor,
-                    onTap: total > 1 && !_isAnimatingOut
-                        ? () => _animateCardOut(-1.0)
-                        : null,
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -299,7 +275,6 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header judul doa di dalam kartu
           Row(
             children: [
               Flexible(
@@ -307,8 +282,12 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: AppColors.cardWhite.withValues(alpha: 0.8),
+                    color: AppColors.cardWhite.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: accentColor.withValues(alpha: 0.6),
+                      width: 1,
+                    ),
                   ),
                   child: Text(
                     doa.title,
@@ -323,8 +302,6 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
             ],
           ),
           const SizedBox(height: 20),
-
-          // Konten Arab, Latin, dan Arti (tetap bisa di-scroll jika doa panjang)
           Expanded(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -385,32 +362,6 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _circleActionButton({
-    required IconData icon,
-    required Color color,
-    VoidCallback? onTap,
-  }) {
-    return Material(
-      color: AppColors.cardWhite,
-      shape: const CircleBorder(),
-      elevation: 2,
-      shadowColor: color.withValues(alpha: 0.35),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Icon(
-            icon,
-            color:
-                onTap != null ? AppColors.textPrimary : AppColors.textSecondary,
-            size: 22,
-          ),
-        ),
       ),
     );
   }
