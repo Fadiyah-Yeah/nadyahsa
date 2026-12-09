@@ -83,7 +83,8 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
     HapticFeedback.lightImpact();
 
     final screenWidth = MediaQuery.of(context).size.width;
-    final targetOffset = Offset(direction * screenWidth * 1.4, _dragOffset.dy * 1.2);
+    final targetOffset =
+        Offset(direction * screenWidth * 1.4, _dragOffset.dy * 1.2);
 
     _offsetAnimation = Tween< Offset >(
       begin: _dragOffset,
@@ -96,10 +97,10 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
       if (!mounted) return;
       setState(() {
         if (direction < 0) {
-          // Geser kiri -> Doa berikutnya (looping ke awal jika di ujung)
+          // Geser kiri -> Doa berikutnya
           _currentIndex = (_currentIndex + 1) % widget.doaList.length;
         } else {
-          // Geser kanan -> Doa sebelumnya (looping ke akhir jika di awal)
+          // Geser kanan -> Doa sebelumnya
           _currentIndex =
               (_currentIndex - 1 + widget.doaList.length) % widget.doaList.length;
         }
@@ -145,8 +146,11 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: AppColors.textPrimary, size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppColors.textPrimary,
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
@@ -188,7 +192,8 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
                           final currentDx = _isAnimatingOut
                               ? _offsetAnimation.value.dx
                               : _dragOffset.dx;
-                          final progress = (currentDx.abs() / 160).clamp(0.0, 1.0);
+                          final progress =
+                              (currentDx.abs() / 160).clamp(0.0, 1.0);
                           final scale = 0.93 + (0.07 * progress);
                           final dyOffset = 14.0 * (1.0 - progress);
 
@@ -219,7 +224,6 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
                           final offset = _isAnimatingOut
                               ? _offsetAnimation.value
                               : _dragOffset;
-                          // Efek rotasi miring (tilt) saat kartu ditarik
                           final angle = (offset.dx / 320) * (pi / 11);
 
                           return Transform.translate(
@@ -284,8 +288,11 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
     Color accentColor,
     String texturePath,
   ) {
+    final arabicText = doa.arabicText ?? '';
+    final latinText = doa.latinText;
+    final translationText = doa.translation ?? '';
+
     return ImpastoCard(
-      baseColor: accentColor,
       textureAsset: texturePath,
       borderRadius: 28,
       padding: const EdgeInsets.all(24),
@@ -295,18 +302,21 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
           // Header judul doa di dalam kartu
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.cardWhite.withValues(alpha: 0.8),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  doa.title,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+              Flexible(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardWhite.withValues(alpha: 0.8),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    doa.title,
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
@@ -321,28 +331,30 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: AppColors.cardWhite.withValues(alpha: 0.88),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      doa.arabicText,
-                      textAlign: TextAlign.right,
-                      textDirection: TextDirection.rtl,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 26,
-                        height: 1.9,
-                        fontWeight: FontWeight.w600,
+                  if (arabicText.isNotEmpty) ...[
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: AppColors.cardWhite.withValues(alpha: 0.88),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        arabicText,
+                        textAlign: TextAlign.right,
+                        textDirection: TextDirection.rtl,
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 26,
+                          height: 1.9,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  if (doa.latinText.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                  ],
+                  if (latinText.isNotEmpty) ...[
                     Text(
-                      doa.latinText,
+                      latinText,
                       style: const TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 14,
@@ -352,21 +364,22 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
                     ),
                     const SizedBox(height: 12),
                   ],
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppColors.cardWhite.withValues(alpha: 0.72),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Text(
-                      doa.translation,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 14,
-                        height: 1.55,
+                  if (translationText.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.cardWhite.withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Text(
+                        translationText,
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 14,
+                          height: 1.55,
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -393,7 +406,8 @@ class _DoaSlideScreenState extends State< DoaSlideScreen >
           padding: const EdgeInsets.all(14),
           child: Icon(
             icon,
-            color: onTap != null ? AppColors.textPrimary : AppColors.textSecondary,
+            color:
+                onTap != null ? AppColors.textPrimary : AppColors.textSecondary,
             size: 22,
           ),
         ),
