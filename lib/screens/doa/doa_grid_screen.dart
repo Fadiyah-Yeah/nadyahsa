@@ -133,7 +133,7 @@ class DoaGridScreen extends StatelessWidget {
                   onPressed: () => _showAddDoaSheet(context, folder),
                   icon: const Icon(Icons.add_rounded),
                   style: IconButton.styleFrom(
-                    backgroundColor: AppColors.coralPink.withOpacity(0.35),
+                    backgroundColor: AppColors.coralPink.withValues(alpha: 0.35),
                   ),
                 ),
               ),
@@ -176,7 +176,7 @@ class DoaGridScreen extends StatelessWidget {
                                 horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: AppColors.colorFromHex(folder.colorHex)
-                                  .withOpacity(0.35),
+                                  .withValues(alpha: 0.35),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
