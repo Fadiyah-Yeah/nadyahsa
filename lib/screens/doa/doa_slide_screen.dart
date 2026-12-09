@@ -65,7 +65,7 @@ class _DoaSlideScreenState extends State<DoaSlideScreen> {
                   margin: const EdgeInsets.only(right: 16),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: AppColors.buttercreamYellow.withOpacity(0.5),
+                    color: AppColors.buttercreamYellow.withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Text(
