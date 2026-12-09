@@ -12,6 +12,8 @@ dependencies:
     # Penyimpanan lokal NoSQL super cepat tanpa login
   hive: ^2.2.3
   hive_flutter: ^1.1.0
+  # Tipografi Plus Jakarta Sans (UI) & Amiri (Teks Arab)
+  google_fonts: ^6.2.1
 
 dev_dependencies:
   flutter_test:
