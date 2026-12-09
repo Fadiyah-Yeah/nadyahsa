@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:uuid/uuid.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../models/doa_model.dart';
 import '../../services/hive_service.dart';
@@ -29,7 +30,11 @@ class DoaGridScreen extends StatelessWidget {
       ),
       builder: (ctx) => Padding(
         padding: EdgeInsets.fromLTRB(
-            20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
+          20,
+          20,
+          20,
+          MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
         child: Form(
           key: formKey,
           child: SingleChildScrollView(
@@ -37,22 +42,26 @@ class DoaGridScreen extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Tambah Doa Baru',
-                    style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  'Tambah Doa Baru',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
                 const SizedBox(height: 14),
                 TextFormField(
                   controller: titleCtrl,
                   decoration: const InputDecoration(labelText: 'Judul Doa *'),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Judul doa wajib diisi' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Judul doa wajib diisi'
+                      : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: latinCtrl,
                   maxLines: 3,
                   decoration: const InputDecoration(labelText: 'Teks Latin *'),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Teks latin wajib diisi' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Teks latin wajib diisi'
+                      : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
@@ -101,8 +110,10 @@ class DoaGridScreen extends StatelessWidget {
                         Navigator.pop(ctx);
                       }
                     },
-                    child: const Text('Simpan Doa',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
+                    child: const Text(
+                      'Simpan Doa',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ),
                 ),
               ],
@@ -120,7 +131,9 @@ class DoaGridScreen extends StatelessWidget {
       builder: (context, Box<DoaFolderModel> box, _) {
         final folder = box.get(folderId);
         if (folder == null) {
-          return const Scaffold(body: Center(child: Text('Folder tidak ditemukan')));
+          return const Scaffold(
+            body: Center(child: Text('Folder tidak ditemukan')),
+          );
         }
 
         return Scaffold(
@@ -133,7 +146,9 @@ class DoaGridScreen extends StatelessWidget {
                   onPressed: () => _showAddDoaSheet(context, folder),
                   icon: const Icon(Icons.add_rounded),
                   style: IconButton.styleFrom(
-                    backgroundColor: AppColors.coralPink.withValues(alpha: 0.35),
+                    backgroundColor: AppColors.coralPink.withValues(
+                      alpha: 0.35,
+                    ),
                   ),
                 ),
               ),
@@ -141,7 +156,9 @@ class DoaGridScreen extends StatelessWidget {
           ),
           body: folder.items.isEmpty
               ? const Center(
-                  child: Text('Folder ini masih kosong.\nTekan + untuk menambah doa.'),
+                  child: Text(
+                    'Folder ini masih kosong.\nTekan + untuk menambah doa.',
+                  ),
                 )
               : GridView.builder(
                   padding: const EdgeInsets.all(18),
@@ -162,7 +179,9 @@ class DoaGridScreen extends StatelessWidget {
                           context,
                           MaterialPageRoute(
                             builder: (_) => DoaSlideScreen(
-                              folderId: folder.id,
+                              folderTitle: folder.id,
+                              hexColor: folder.colorHex,
+                              doaList: folder.items,
                               initialIndex: index,
                             ),
                           ),
@@ -173,7 +192,9 @@ class DoaGridScreen extends StatelessWidget {
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.colorFromHex(folder.colorHex)
                                   .withValues(alpha: 0.35),
