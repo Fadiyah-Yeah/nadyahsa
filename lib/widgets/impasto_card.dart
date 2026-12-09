@@ -29,18 +29,18 @@ class ImpastoCard extends StatelessWidget {
           color: backgroundColor,
           borderRadius: BorderRadius.circular(borderRadius),
           border: Border.all(
-            color: Colors.white.withOpacity(0.85),
+            color: Colors.white.withValues(alpha: 0.85),
             width: 1.5,
           ),
           // Efek cat timbul (impasto) dengan highlight atas & shadow lembut bawah
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF8E857B).withOpacity(0.10),
+              color: const Color(0xFF8E857B).withValues(alpha: 0.10),
               blurRadius: 16,
               offset: const Offset(0, 8),
             ),
             BoxShadow(
-              color: Colors.white.withOpacity(0.9),
+              color: Colors.white.withValues(alpha: 0.9),
               blurRadius: 6,
               offset: const Offset(-2, -2),
             ),
