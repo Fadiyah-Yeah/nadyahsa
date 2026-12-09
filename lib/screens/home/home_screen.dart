@@ -105,7 +105,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 border: Border.all(color: Colors.white, width: 2),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.skyBlue.withOpacity(0.35),
+                    color: AppColors.skyBlue.withValues(alpha: 0.35),
                     blurRadius: 20,
                     offset: const Offset(0, 10),
                   ),
@@ -122,7 +122,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.80),
+                      color: Colors.white.withValues(alpha: 0.80),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Text(
@@ -217,14 +217,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   return ListView.separated(
                     padding: const EdgeInsets.only(bottom: 16),
                     itemCount: items.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final target = items[index];
                       return ImpastoCard(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 10),
                         backgroundColor: target.isCompleted
-                            ? AppColors.sageGreen.withOpacity(0.25)
+                            ? AppColors.sageGreen.withValues(alpha: 0.25)
                             : AppColors.cardWhite,
                         child: Row(
                           children: [
