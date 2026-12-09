@@ -17,7 +17,7 @@ dependencies:
   # Penjadwalan alarm sholat harian & aksi tombol Snooze di notifikasi
   flutter_local_notifications: ^17.2.2
   timezone: ^0.9.4
-  flutter_timezone: ^3.0.1
+  flutter_timezone: ^5.1.1
   permission_handler: ^11.3.1
   # Format jam berjalan, tanggal lokal Indonesia, & generator ID unik
   intl: ^0.19.0
@@ -33,9 +33,9 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/icon/App_Logo.png"
+  image_path: "assets/icon/App_Logo.jpeg"
   adaptive_icon_background: "#FAF6F0"
-  adaptive_icon_foreground: "assets/icon/App_Logo.png"
+  adaptive_icon_foreground: "assets/icon/App_Logo.jpeg"
   remove_alpha_ios: true
 
 flutter:
