@@ -42,7 +42,7 @@ class _MainNavScreenState extends State<MainNavScreen> {
             border: Border.all(color: Colors.white, width: 1.5),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF7A7269).withOpacity(0.12),
+                color: const Color(0xFF7A7269).withValues(alpha: 0.12),
                 blurRadius: 20,
                 offset: const Offset(0, 8),
               ),
@@ -71,7 +71,7 @@ class _MainNavScreenState extends State<MainNavScreen> {
         duration: const Duration(milliseconds: 220),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? activeColor.withOpacity(0.32) : Colors.transparent,
+          color: isSelected ? activeColor.withValues(alpha: 0.32) : Colors.transparent,
           borderRadius: BorderRadius.circular(22),
         ),
         child: Column(
