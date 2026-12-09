@@ -1,174 +1,92 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:uuid/uuid.dart';
-import '../../core/constants/app_colors.dart';
-import '../../models/dzikir_model.dart';
-import '../../services/hive_service.dart';
-import '../../widgets/impasto_card.dart';
-import 'dzikir_tasbih_screen.dart';
+import 'package:nadyasa/core/constants/app_colors.dart';
+import 'package:nadyasa/models/dzikir_model.dart';
+import 'package:nadyasa/screens/dzikir/dzikir_tasbih_screen.dart';
+import 'package:nadyasa/widgets/impasto_card.dart';
 
-/// Tab 3 (Level 2): Daftar bacaan Dzikir dalam folder berbentuk List Card.
-/// Saat input dzikir baru, user langsung menetapkan target berapa kalinya (misal 33x / 100x).
 class DzikirListScreen extends StatelessWidget {
   final String folderId;
-  const DzikirListScreen({super.key, required this.folderId});
 
-  void _showAddDzikirSheet(BuildContext context, DzikirFolderModel folder) {
-    final titleCtrl = TextEditingController();
-    final latinCtrl = TextEditingController();
-    final arabicCtrl = TextEditingController();
-    final artiCtrl = TextEditingController();
-    final targetCtrl = TextEditingController(text: '33');
-    final formKey = GlobalKey<FormState>();
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.cloudCream,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
-        child: Form(
-          key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Tambah Bacaan Dzikir',
-                    style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: titleCtrl,
-                  decoration: const InputDecoration(labelText: 'Judul Dzikir *'),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Judul wajib diisi' : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: targetCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Target Hitungan (Berapa kali) *',
-                    hintText: 'Contoh: 33 atau 100',
-                  ),
-                  validator: (v) {
-                    final n = int.tryParse(v ?? '');
-                    if (n == null || n <= 0) return 'Masukkan angka minimal 1';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: latinCtrl,
-                  maxLines: 2,
-                  decoration: const InputDecoration(labelText: 'Teks Latin *'),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Teks latin wajib diisi' : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: arabicCtrl,
-                  maxLines: 2,
-                  textDirection: TextDirection.rtl,
-                  decoration: const InputDecoration(
-                    labelText: 'Teks Arab (Opsional)',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: artiCtrl,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Arti (Opsional)',
-                  ),
-                ),
-                const SizedBox(height: 18),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.lilacLavender,
-                      foregroundColor: AppColors.textPrimary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                    ),
-                    onPressed: () {
-                      if (formKey.currentState!.validate()) {
-                        final newItem = DzikirItemModel(
-                          id: const Uuid().v4(),
-                          title: titleCtrl.text.trim(),
-                          latinText: latinCtrl.text.trim(),
-                          arabicText: arabicCtrl.text.trim().isEmpty
-                              ? null
-                              : arabicCtrl.text.trim(),
-                          translation: artiCtrl.text.trim().isEmpty
-                              ? null
-                              : artiCtrl.text.trim(),
-                          targetCount: int.parse(targetCtrl.text.trim()),
-                          currentCount: 0,
-                        );
-                        folder.items = [...folder.items, newItem];
-                        folder.save();
-                        Navigator.pop(ctx);
-                      }
-                    },
-                    child: const Text('Simpan Dzikir',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  const DzikirListScreen({
+    super.key,
+    required this.folderId,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder(
-      valueListenable: HiveService.dzikirBox.listenable(),
-      builder: (context, Box<DzikirFolderModel> box, _) {
-        final folder = box.get(folderId);
+    final box = Hive.box< DzikirFolderModel >('dzikir_folders_box');
+
+    return ValueListenableBuilder< Box< DzikirFolderModel > >(
+      valueListenable: box.listenable(keys: [folderId]),
+      builder: (context, folderBox, _) {
+        final folder = folderBox.get(folderId);
+
         if (folder == null) {
-          return const Scaffold(body: Center(child: Text('Folder tidak ditemukan')));
+          return Scaffold(
+            backgroundColor: AppColors.cloudCream,
+            appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
+            body: const Center(child: Text('Folder dzikir tidak ditemukan')),
+          );
         }
 
+        final accentColor = AppColors.colorFromHex(folder.colorHex);
+        final texturePath = AppColors.textureForHex(folder.colorHex);
+        final items = folder.items;
+
         return Scaffold(
+          backgroundColor: AppColors.cloudCream,
           appBar: AppBar(
-            title: Text(folder.name),
-            actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: IconButton.filledTonal(
-                  onPressed: () => _showAddDzikirSheet(context, folder),
-                  icon: const Icon(Icons.add_rounded),
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppColors.lilacLavender.withValues(alpha: 0.45),
-                  ),
-                ),
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: AppColors.textPrimary,
+                size: 20,
               ),
-            ],
+              onPressed: () => Navigator.pop(context),
+            ),
+            title: Text(
+              folder.name,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            centerTitle: true,
           ),
-          body: folder.items.isEmpty
+          floatingActionButton: FloatingActionButton.extended(
+            backgroundColor: accentColor,
+            foregroundColor: AppColors.textPrimary,
+            elevation: 2,
+            onPressed: () => _showDzikirFormSheet(context, folder),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text(
+              'Tambah Dzikir',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          body: items.isEmpty
               ? const Center(
-                  child: Text('Belum ada bacaan dzikir.\nTekan + untuk menambahkan.'),
+                  child: Text(
+                    'Belum ada dzikir di folder ini.\nKetuk "+ Tambah Dzikir" di bawah.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 14,
+                      height: 1.5,
+                    ),
+                  ),
                 )
               : ListView.separated(
-                  padding: const EdgeInsets.all(18),
-                  itemCount: folder.items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 96),
+                  itemCount: items.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
-                    final dzikir = folder.items[index];
-                    final isReached = dzikir.currentCount >= dzikir.targetCount;
-
-                    return ImpastoCard(
+                    final dzikir = items[index];
+                    return GestureDetector(
                       onTap: () {
                         Navigator.push(
                           context,
@@ -180,80 +98,372 @@ class DzikirListScreen extends StatelessWidget {
                           ),
                         );
                       },
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 46,
-                            height: 46,
-                            decoration: BoxDecoration(
-                              color: isReached
-                                  ? AppColors.coralPink.withValues(alpha: 0.35)
-                                  : AppColors.lilacLavender.withValues(alpha: 0.35),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Center(
-                              child: Text(
-                                '${index + 1}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 16,
-                                ),
+                      child: ImpastoCard(
+                        textureAsset: texturePath,
+                        borderRadius: 22,
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          dzikir.title,
+                                          style: const TextStyle(
+                                            color: AppColors.textPrimary,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.cardWhite
+                                              .withValues(alpha: 0.85),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                        child: Text(
+                                          'Target ${dzikir.targetCount}x',
+                                          style: const TextStyle(
+                                            color: AppColors.textPrimary,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if ((dzikir.arabicText ?? '').isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      dzikir.arabicText!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textDirection: TextDirection.rtl,
+                                      style: const TextStyle(
+                                        color: AppColors.textPrimary,
+                                        fontSize: 18,
+                                      ),
+                                    ),
+                                  ],
+                                  if (dzikir.latinText.isNotEmpty) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      dzikir.latinText,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 13,
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  dzikir.title,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
+                            const SizedBox(width: 4),
+                            PopupMenuButton< String >(
+                              iconSize: 20,
+                              color: AppColors.cardWhite,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              icon: const Icon(
+                                Icons.more_vert_rounded,
+                                color: AppColors.textPrimary,
+                              ),
+                              onSelected: (value) {
+                                if (value == 'edit') {
+                                  _showDzikirFormSheet(
+                                    context,
+                                    folder,
+                                    existingDzikir: dzikir,
+                                    index: index,
+                                  );
+                                } else if (value == 'delete') {
+                                  _confirmDeleteDzikir(
+                                    context,
+                                    folder,
+                                    index,
+                                    dzikir.title,
+                                  );
+                                }
+                              },
+                              itemBuilder: (context) => [
+                                const PopupMenuItem(
+                                  value: 'edit',
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.edit_rounded,
+                                          size: 18,
+                                          color: AppColors.textPrimary),
+                                      SizedBox(width: 8),
+                                      Text('Edit Dzikir'),
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  dzikir.latinText,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.textSecondary,
+                                const PopupMenuItem(
+                                  value: 'delete',
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.delete_outline_rounded,
+                                          size: 18,
+                                          color: AppColors.targetReachedCoral),
+                                      SizedBox(width: 8),
+                                      Text(
+                                        'Hapus',
+                                        style: TextStyle(
+                                          color: AppColors.targetReachedCoral,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: isReached
-                                  ? AppColors.coralPink.withValues(alpha: 0.28)
-                                  : AppColors.cloudCream,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '${dzikir.currentCount}/${dzikir.targetCount}x',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: isReached
-                                    ? AppColors.targetReachedCoral
-                                    : AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     );
                   },
                 ),
         );
       },
+    );
+  }
+
+  void _showDzikirFormSheet(
+    BuildContext context,
+    DzikirFolderModel folder, {
+    DzikirItemModel? existingDzikir,
+    int? index,
+  }) {
+    final isEdit = existingDzikir != null && index != null;
+    final titleCtrl =
+        TextEditingController(text: existingDzikir?.title ?? '');
+    final arabicCtrl =
+        TextEditingController(text: existingDzikir?.arabicText ?? '');
+    final latinCtrl =
+        TextEditingController(text: existingDzikir?.latinText ?? '');
+    final transCtrl =
+        TextEditingController(text: existingDzikir?.translation ?? '');
+    final targetCtrl = TextEditingController(
+      text: (existingDzikir?.targetCount ?? 33).toString(),
+    );
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cloudCream,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            20,
+            20,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  isEdit ? 'Edit Dzikir' : 'Tambah Dzikir Baru',
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: titleCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Nama Dzikir *',
+                    filled: true,
+                    fillColor: AppColors.cardWhite,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: targetCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: 'Target Hitungan Tasbih (misal: 33 / 100)',
+                    filled: true,
+                    fillColor: AppColors.cardWhite,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: arabicCtrl,
+                  textDirection: TextDirection.rtl,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    labelText: 'Teks Arab (Opsional)',
+                    filled: true,
+                    fillColor: AppColors.cardWhite,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: latinCtrl,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    labelText: 'Bacaan Latin',
+                    filled: true,
+                    fillColor: AppColors.cardWhite,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: transCtrl,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    labelText: 'Arti / Keutamaan (Opsional)',
+                    filled: true,
+                    fillColor: AppColors.cardWhite,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.colorFromHex(folder.colorHex),
+                    foregroundColor: AppColors.textPrimary,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    elevation: 0,
+                  ),
+                  onPressed: () async {
+                    final title = titleCtrl.text.trim();
+                    if (title.isEmpty) return;
+                    final parsedTarget =
+                        int.tryParse(targetCtrl.text.trim()) ?? 33;
+
+                    final newDzikir = DzikirItemModel(
+                      id: existingDzikir?.id ??
+                          DateTime.now().millisecondsSinceEpoch.toString(),
+                      title: title,
+                      arabicText: arabicCtrl.text.trim().isEmpty
+                          ? null
+                          : arabicCtrl.text.trim(),
+                      latinText: latinCtrl.text.trim(),
+                      translation: transCtrl.text.trim().isEmpty
+                          ? null
+                          : transCtrl.text.trim(),
+                      targetCount: parsedTarget > 0 ? parsedTarget : 33,
+                      currentCount: existingDzikir?.currentCount ?? 0,
+                    );
+
+                    final updatedItems =
+                        List< DzikirItemModel >.from(folder.items);
+                    if (isEdit) {
+                      updatedItems[index] = newDzikir;
+                    } else {
+                      updatedItems.add(newDzikir);
+                    }
+
+                    folder.items = updatedItems;
+                    await folder.save();
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  child: Text(
+                    isEdit ? 'Simpan Perubahan' : 'Simpan Dzikir',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _confirmDeleteDzikir(
+    BuildContext context,
+    DzikirFolderModel folder,
+    int index,
+    String title,
+  ) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.cardWhite,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Hapus Dzikir?',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: Text(
+          'Dzikir "$title" akan dihapus dari folder ini.',
+          style: const TextStyle(color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text(
+              'Batal',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              final updatedItems = List< DzikirItemModel >.from(folder.items)
+                ..removeAt(index);
+              folder.items = updatedItems;
+              await folder.save();
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text(
+              'Hapus',
+              style: TextStyle(
+                color: AppColors.targetReachedCoral,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
