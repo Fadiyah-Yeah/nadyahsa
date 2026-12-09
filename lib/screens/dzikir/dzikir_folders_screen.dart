@@ -8,7 +8,7 @@ import '../../widgets/impasto_card.dart';
 import 'dzikir_list_screen.dart';
 
 /// Tab 3 (Level 1): Daftar Folder Dzikir berbentuk Grid 2 Kolom.
-class DzikirFoldersScreen extends StatelessWidget {
+class DzikirFoldersScreen extends StatelessWidget { 
   const DzikirFoldersScreen({super.key});
 
   void _showAddFolderDialog(BuildContext context) {
@@ -107,7 +107,7 @@ class DzikirFoldersScreen extends StatelessWidget {
               onPressed: () => _showAddFolderDialog(context),
               icon: const Icon(Icons.create_new_folder_rounded),
               style: IconButton.styleFrom(
-                backgroundColor: AppColors.lilacLavender.withOpacity(0.45),
+                backgroundColor: AppColors.lilacLavender.withValues(alpha: 0.45),
               ),
             ),
           ),
@@ -138,7 +138,7 @@ class DzikirFoldersScreen extends StatelessWidget {
               final texture = AppColors.textureForHex(folder.colorHex);
 
               return ImpastoCard(
-                backgroundColor: baseColor.withOpacity(0.55),
+                backgroundColor: baseColor.withValues(alpha: 0.55),
                 textureAsset: texture,
                 onTap: () {
                   Navigator.push(
@@ -157,7 +157,7 @@ class DzikirFoldersScreen extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.85),
+                            color: Colors.white.withValues(alpha: 0.85),
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: const Icon(Icons.toll_rounded,
