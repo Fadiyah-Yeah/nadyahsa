@@ -126,7 +126,7 @@ class _DzikirTasbihScreenState extends State<DzikirTasbihScreen> {
                                     horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
                                   color: AppColors.buttercreamYellow
-                                      .withOpacity(0.55),
+                                      .withValues(alpha: 0.55),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(
