@@ -1,180 +1,98 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:uuid/uuid.dart';
+import 'package:nadyasa/core/constants/app_colors.dart';
+import 'package:nadyasa/models/doa_model.dart';
+import 'package:nadyasa/screens/doa/doa_slide_screen.dart';
+import 'package:nadyasa/widgets/impasto_card.dart';
 
-import '../../core/constants/app_colors.dart';
-import '../../models/doa_model.dart';
-import '../../services/hive_service.dart';
-import '../../widgets/impasto_card.dart';
-import 'doa_slide_screen.dart';
-
-/// Tab 2 (Level 2): Menampilkan seluruh doa dalam folder sebagai Card Berseberangan 2 Kolom.
-/// Ketika salah satu card diklik, langsung membuka halaman Slide pada indeks doa tersebut.
 class DoaGridScreen extends StatelessWidget {
   final String folderId;
-  const DoaGridScreen({super.key, required this.folderId});
 
-  void _showAddDoaSheet(BuildContext context, DoaFolderModel folder) {
-    final titleCtrl = TextEditingController();
-    final latinCtrl = TextEditingController();
-    final arabicCtrl = TextEditingController();
-    final artiCtrl = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.cloudCream,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          20,
-          20,
-          MediaQuery.of(ctx).viewInsets.bottom + 24,
-        ),
-        child: Form(
-          key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Tambah Doa Baru',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: titleCtrl,
-                  decoration: const InputDecoration(labelText: 'Judul Doa *'),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Judul doa wajib diisi'
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: latinCtrl,
-                  maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Teks Latin *'),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Teks latin wajib diisi'
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: arabicCtrl,
-                  maxLines: 2,
-                  textDirection: TextDirection.rtl,
-                  decoration: const InputDecoration(
-                    labelText: 'Teks Arab (Opsional)',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: artiCtrl,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Arti / Terjemahan (Opsional)',
-                  ),
-                ),
-                const SizedBox(height: 18),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.coralPink,
-                      foregroundColor: AppColors.textPrimary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                    ),
-                    onPressed: () {
-                      if (formKey.currentState!.validate()) {
-                        final newItem = DoaItemModel(
-                          id: const Uuid().v4(),
-                          title: titleCtrl.text.trim(),
-                          latinText: latinCtrl.text.trim(),
-                          arabicText: arabicCtrl.text.trim().isEmpty
-                              ? null
-                              : arabicCtrl.text.trim(),
-                          translation: artiCtrl.text.trim().isEmpty
-                              ? null
-                              : artiCtrl.text.trim(),
-                        );
-                        folder.items = [...folder.items, newItem];
-                        folder.save();
-                        Navigator.pop(ctx);
-                      }
-                    },
-                    child: const Text(
-                      'Simpan Doa',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  const DoaGridScreen({
+    super.key,
+    required this.folderId,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder(
-      valueListenable: HiveService.doaBox.listenable(),
-      builder: (context, Box<DoaFolderModel> box, _) {
-        final folder = box.get(folderId);
+    final box = Hive.box< DoaFolderModel >('doa_folders_box');
+
+    return ValueListenableBuilder< Box< DoaFolderModel > >(
+      valueListenable: box.listenable(keys: [folderId]),
+      builder: (context, folderBox, _) {
+        final folder = folderBox.get(folderId);
+
         if (folder == null) {
-          return const Scaffold(
-            body: Center(child: Text('Folder tidak ditemukan')),
+          return Scaffold(
+            backgroundColor: AppColors.cloudCream,
+            appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
+            body: const Center(child: Text('Folder tidak ditemukan')),
           );
         }
 
+        final accentColor = AppColors.colorFromHex(folder.colorHex);
+        final texturePath = AppColors.textureForHex(folder.colorHex);
+        final items = folder.items;
+
         return Scaffold(
+          backgroundColor: AppColors.cloudCream,
           appBar: AppBar(
-            title: Text(folder.name),
-            actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: IconButton.filledTonal(
-                  onPressed: () => _showAddDoaSheet(context, folder),
-                  icon: const Icon(Icons.add_rounded),
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppColors.coralPink.withValues(
-                      alpha: 0.35,
-                    ),
-                  ),
-                ),
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: AppColors.textPrimary,
+                size: 20,
               ),
-            ],
+              onPressed: () => Navigator.pop(context),
+            ),
+            title: Text(
+              folder.name,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            centerTitle: true,
           ),
-          body: folder.items.isEmpty
-              ? const Center(
+          floatingActionButton: FloatingActionButton.extended(
+            backgroundColor: accentColor,
+            foregroundColor: AppColors.textPrimary,
+            elevation: 2,
+            onPressed: () => _showDoaFormSheet(context, folder),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text(
+              'Tambah Doa',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          body: items.isEmpty
+              ? Center(
                   child: Text(
-                    'Folder ini masih kosong.\nTekan + untuk menambah doa.',
+                    'Belum ada doa di folder ini.\nKetuk "+ Tambah Doa" di bawah.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 14,
+                      height: 1.5,
+                    ),
                   ),
                 )
               : GridView.builder(
-                  padding: const EdgeInsets.all(18),
-                  // Card berseberangan 2 kolom
+                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 96),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
-                    crossAxisSpacing: 14,
                     mainAxisSpacing: 14,
-                    childAspectRatio: 0.88,
+                    crossAxisSpacing: 14,
+                    childAspectRatio: 0.86,
                   ),
-                  itemCount: folder.items.length,
+                  itemCount: items.length,
                   itemBuilder: (context, index) {
-                    final doa = folder.items[index];
-                    return ImpastoCard(
+                    final doa = items[index];
+                    return GestureDetector(
                       onTap: () {
-                        // Klik salah satu card langsung membuka slide pada indeks doa tersebut
                         Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -185,58 +103,349 @@ class DoaGridScreen extends StatelessWidget {
                           ),
                         );
                       },
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
+                      child: ImpastoCard(
+                        textureAsset: texturePath,
+                        borderRadius: 22,
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: accentColor.withValues(alpha: 0.35),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    '#${index + 1}',
+                                    style: const TextStyle(
+                                      color: AppColors.textPrimary,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(
+                                  height: 28,
+                                  width: 28,
+                                  child: PopupMenuButton< String >(
+                                    padding: EdgeInsets.zero,
+                                    iconSize: 18,
+                                    color: AppColors.cardWhite,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.more_vert_rounded,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                    onSelected: (value) {
+                                      if (value == 'edit') {
+                                        _showDoaFormSheet(
+                                          context,
+                                          folder,
+                                          existingDoa: doa,
+                                          index: index,
+                                        );
+                                      } else if (value == 'delete') {
+                                        _confirmDeleteDoa(
+                                          context,
+                                          folder,
+                                          index,
+                                          doa.title,
+                                        );
+                                      }
+                                    },
+                                    itemBuilder: (context) => [
+                                      const PopupMenuItem(
+                                        value: 'edit',
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.edit_rounded,
+                                                size: 18,
+                                                color: AppColors.textPrimary),
+                                            SizedBox(width: 8),
+                                            Text('Edit Doa'),
+                                          ],
+                                        ),
+                                      ),
+                                      const PopupMenuItem(
+                                        value: 'delete',
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.delete_outline_rounded,
+                                                size: 18,
+                                                color: AppColors
+                                                    .targetReachedCoral),
+                                            SizedBox(width: 8),
+                                            Text(
+                                              'Hapus',
+                                              style: TextStyle(
+                                                color: AppColors
+                                                    .targetReachedCoral,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                            decoration: BoxDecoration(
-                              color: AppColors.colorFromHex(folder.colorHex)
-                                  .withValues(alpha: 0.35),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              '#${index + 1}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            doa.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Expanded(
-                            child: Text(
-                              doa.latinText,
-                              maxLines: 4,
+                            const SizedBox(height: 10),
+                            Text(
+                              doa.title,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 12.5,
-                                fontStyle: FontStyle.italic,
-                                color: AppColors.textSecondary,
+                                color: AppColors.textPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                height: 1.3,
                               ),
                             ),
-                          ),
-                        ],
+                            const Spacer(),
+                            if ((doa.arabicText ?? '').isNotEmpty)
+                              Text(
+                                doa.arabicText!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                textDirection: TextDirection.rtl,
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 15,
+                                  height: 1.5,
+                                ),
+                              ),
+                            const SizedBox(height: 6),
+                            Text(
+                              (doa.translation ?? '').isNotEmpty
+                                  ? doa.translation!
+                                  : doa.latinText,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 12,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   },
                 ),
         );
       },
+    );
+  }
+
+  void _showDoaFormSheet(
+    BuildContext context,
+    DoaFolderModel folder, {
+    DoaItemModel? existingDoa,
+    int? index,
+  }) {
+    final isEdit = existingDoa != null && index != null;
+    final titleCtrl = TextEditingController(text: existingDoa?.title ?? '');
+    final arabicCtrl =
+        TextEditingController(text: existingDoa?.arabicText ?? '');
+    final latinCtrl = TextEditingController(text: existingDoa?.latinText ?? '');
+    final transCtrl =
+        TextEditingController(text: existingDoa?.translation ?? '');
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cloudCream,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            20,
+            20,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  isEdit ? 'Edit Doa' : 'Tambah Doa Baru',
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: titleCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Judul Doa *',
+                    filled: true,
+                    fillColor: AppColors.cardWhite,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: arabicCtrl,
+                  textDirection: TextDirection.rtl,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: 'Teks Arab (Opsional)',
+                    filled: true,
+                    fillColor: AppColors.cardWhite,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: latinCtrl,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    labelText: 'Bacaan Latin',
+                    filled: true,
+                    fillColor: AppColors.cardWhite,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: transCtrl,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: 'Arti / Terjemahan (Opsional)',
+                    filled: true,
+                    fillColor: AppColors.cardWhite,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.colorFromHex(folder.colorHex),
+                    foregroundColor: AppColors.textPrimary,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    elevation: 0,
+                  ),
+                  onPressed: () async {
+                    final title = titleCtrl.text.trim();
+                    if (title.isEmpty) return;
+
+                    final newDoa = DoaItemModel(
+                      id: existingDoa?.id ??
+                          DateTime.now().millisecondsSinceEpoch.toString(),
+                      title: title,
+                      arabicText: arabicCtrl.text.trim().isEmpty
+                          ? null
+                          : arabicCtrl.text.trim(),
+                      latinText: latinCtrl.text.trim(),
+                      translation: transCtrl.text.trim().isEmpty
+                          ? null
+                          : transCtrl.text.trim(),
+                    );
+
+                    final updatedItems = List< DoaItemModel >.from(folder.items);
+                    if (isEdit) {
+                      updatedItems[index] = newDoa;
+                    } else {
+                      updatedItems.add(newDoa);
+                    }
+
+                    folder.items = updatedItems;
+                    await folder.save();
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  child: Text(
+                    isEdit ? 'Simpan Perubahan' : 'Simpan Doa',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _confirmDeleteDoa(
+    BuildContext context,
+    DoaFolderModel folder,
+    int index,
+    String title,
+  ) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.cardWhite,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Hapus Doa?',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: Text(
+          'Doa "$title" akan dihapus dari folder ini.',
+          style: const TextStyle(color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text(
+              'Batal',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              final updatedItems = List< DoaItemModel >.from(folder.items)
+                ..removeAt(index);
+              folder.items = updatedItems;
+              await folder.save();
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text(
+              'Hapus',
+              style: TextStyle(
+                color: AppColors.targetReachedCoral,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
