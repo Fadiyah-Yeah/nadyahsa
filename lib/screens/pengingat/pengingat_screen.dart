@@ -1,5 +1,8 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/constants/app_colors.dart';
 import '../../models/reminder_model.dart';
@@ -7,9 +10,80 @@ import '../../services/hive_service.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/impasto_card.dart';
 
-/// Tab 4: Pengingat Sholat 5 Waktu & Sholat Sunnah/Ibadah Custom dengan fitur Snooze.
-class PengingatScreen extends StatelessWidget {
+/// Tab 4: Pengingat Sholat 5 Waktu & Sholat Sunnah/Ibadah Custom dengan fitur Snooze & Custom Alarm.
+class PengingatScreen extends StatefulWidget {
   const PengingatScreen({super.key});
+
+  @override
+  State<PengingatScreen> createState() => _PengingatScreenState();
+}
+
+class _PengingatScreenState extends State<PengingatScreen> {
+  late bool _vibrateEnabled;
+  late String _audioName;
+
+  @override
+  void initState() {
+    super.initState();
+    _vibrateEnabled = NotificationService.isVibrateEnabled;
+    _audioName = NotificationService.customAudioName;
+  }
+
+  /// Menjadwalkan ulang semua pengingat yang aktif agar memakai pengaturan suara/getar terbaru
+  Future<void> _rescheduleAllActiveReminders() async {
+    final allReminders = HiveService.remindersBox.values;
+    for (final reminder in allReminders) {
+      if (reminder.isEnabled) {
+        await NotificationService.scheduleDailyReminder(reminder);
+      }
+    }
+  }
+
+  Future<void> _pickCustomAudioFile() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.audio,
+      allowMultiple: false,
+    );
+
+    if (result != null && result.files.single.path != null) {
+      final pickedFile = File(result.files.single.path!);
+      final originalName = result.files.single.name;
+
+      // Salin file audio ke folder internal aplikasi agar aman dibaca notifikasi background
+      final appDir = await getApplicationDocumentsDirectory();
+      final savedPath = '${appDir.path}/custom_alarm_$originalName';
+      await pickedFile.copy(savedPath);
+
+      await NotificationService.setCustomAudio(
+        filePath: savedPath,
+        fileName: originalName,
+      );
+
+      await _rescheduleAllActiveReminders();
+
+      if (mounted) {
+        setState(() => _audioName = originalName);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Nada alarm diubah ke: $originalName')),
+        );
+      }
+    }
+  }
+
+  Future<void> _resetToDefaultAudio() async {
+    await NotificationService.setCustomAudio(
+      filePath: null,
+      fileName: 'Nada Alarm Bawaan',
+    );
+    await _rescheduleAllActiveReminders();
+
+    if (mounted) {
+      setState(() => _audioName = 'Nada Alarm Bawaan');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Nada alarm dikembalikan ke bawaan')),
+      );
+    }
+  }
 
   Future<void> _pickTimeAndUpdate(
       BuildContext context, ReminderModel reminder) async {
@@ -148,6 +222,137 @@ class PengingatScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildAlarmSoundSettingsCard() {
+    final hasCustom = NotificationService.customAudioPath != null;
+
+    return ImpastoCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Pengaturan Suara & Getar Alarm',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          // Baris Pilih File Musik
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.cloudCream,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.music_note_rounded,
+                  size: 20,
+                  color: AppColors.textPrimary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Nada Alarm',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      Text(
+                        _audioName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (hasCustom)
+                  IconButton(
+                    tooltip: 'Kembalikan ke bawaan',
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    onPressed: _resetToDefaultAudio,
+                  ),
+                TextButton(
+                  onPressed: _pickCustomAudioFile,
+                  child: const Text(
+                    'Pilih Lagu',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          // Sakelar Getar
+          Row(
+            children: [
+              const Icon(
+                Icons.vibration_rounded,
+                size: 20,
+                color: AppColors.textPrimary,
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Getar saat alarm berbunyi',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              Switch(
+                value: _vibrateEnabled,
+                activeThumbColor: AppColors.sageGreen,
+                onChanged: (val) async {
+                  await NotificationService.setVibrateEnabled(val);
+                  await _rescheduleAllActiveReminders();
+                  if (mounted) {
+                    setState(() => _vibrateEnabled = val);
+                  }
+                },
+              ),
+            ],
+          ),
+          // Tombol Tes Bunyi 5 Detik
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () {
+                NotificationService.scheduleTestAlarm5Seconds();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Tes alarm diset! Tutup aplikasi atau kunci layar, alarm akan bunyi dalam 5 detik.',
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.notifications_active_rounded, size: 17),
+              label: const Text(
+                'Tes Bunyi (5 dtk)',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -176,6 +381,10 @@ class PengingatScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
+              // Kartu Pengaturan Suara & Getar Alarm
+              _buildAlarmSoundSettingsCard(),
+              const SizedBox(height: 18),
+
               const Text(
                 'Sholat 5 Waktu (Ketuk jam untuk mengatur)',
                 style: TextStyle(
