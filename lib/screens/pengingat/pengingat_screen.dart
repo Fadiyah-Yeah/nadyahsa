@@ -40,14 +40,13 @@ class _PengingatScreenState extends State<PengingatScreen> {
   }
 
   Future<void> _pickCustomAudioFile() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.audio,
-      allowMultiple: false,
+    final result = await FilePicker.pickFiles(
+      type: FileType.audio
     );
 
-    if (result != null && result.files.single.path != null) {
-      final pickedFile = File(result.files.single.path!);
-      final originalName = result.files.single.name;
+   if (result != null && result.isNotEmpty && result.single.path != null) {
+      final pickedFile = File(result.single.path!);
+      final originalName = result.single.name;
 
       // Salin file audio ke folder internal aplikasi agar aman dibaca notifikasi background
       final appDir = await getApplicationDocumentsDirectory();
