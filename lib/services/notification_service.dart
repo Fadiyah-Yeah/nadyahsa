@@ -1,6 +1,4 @@
-import 'dart:io';
 import 'dart:typed_data';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -32,23 +30,16 @@ class NotificationService {
 
   static const String _settingsBoxName = 'alarm_settings_box';
 
-  // Getter pengaturan tersimpan
   static Box get _settingsBox => Hive.box(_settingsBoxName);
 
   static bool get isVibrateEnabled =>
       _settingsBox.get('vibrate_enabled', defaultValue: true) as bool;
 
-  static String? get customAudioPath =>
-      _settingsBox.get('custom_audio_path') as String?;
-
-  static String get customAudioName =>
-      _settingsBox.get('custom_audio_name', defaultValue: 'Nada Alarm Bawaan')
-          as String;
-
+  // Mulai dari versi 100 agar benar-benar membuat channel bersih di perangkat
   static int get _channelVersion =>
-      _settingsBox.get('channel_version', defaultValue: 1) as int;
+      _settingsBox.get('channel_version', defaultValue: 100) as int;
 
-  static String get _currentChannelId => 'nadyahsa_alarm_ch_$_channelVersion';
+  static String get _currentChannelId => 'nadyahsa_default_ch_$_channelVersion';
 
   static Future<void> init() async {
     if (!Hive.isBoxOpen(_settingsBoxName)) {
@@ -90,33 +81,23 @@ class NotificationService {
     await _recreateNotificationChannel();
   }
 
-  /// Membuat ulang channel notifikasi setiap kali suara atau getar diubah
+  /// Membuat channel memakai suara default sistem masing-masing perangkat
   static Future<void> _recreateNotificationChannel() async {
     final androidImpl = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     if (androidImpl == null) return;
 
-    final audioPath = customAudioPath;
-    final hasValidCustomFile =
-        audioPath != null && audioPath.isNotEmpty && File(audioPath).existsSync();
-
-    final AndroidNotificationSound? sound = hasValidCustomFile
-        ? UriAndroidNotificationSound(Uri.file(audioPath).toString())
-        : null;
-
     await androidImpl.createNotificationChannel(
       AndroidNotificationChannel(
         _currentChannelId,
-        'Alarm Ibadah Nadyahsa ($_channelVersion)',
-        description: 'Alarm pengingat waktu sholat dan ibadah harian',
+        'Pengingat Ibadah Nadyahsa ($_channelVersion)',
+        description: 'Notifikasi pengingat waktu sholat dan ibadah harian',
         importance: Importance.max,
-        playSound: true,
-        sound: sound,
+        playSound: true, // Otomatis memakai suara default notifikasi HP
         enableVibration: isVibrateEnabled,
         vibrationPattern: isVibrateEnabled
-            ? Int64List.fromList([0, 800, 400, 800, 400, 800])
+            ? Int64List.fromList([0, 600, 300, 600])
             : null,
-        audioAttributesUsage: AudioAttributesUsage.alarm,
       ),
     );
   }
@@ -128,46 +109,23 @@ class NotificationService {
     await _recreateNotificationChannel();
   }
 
-  /// Simpan file musik pilihan pengguna & perbarui channel
-  static Future<void> setCustomAudio({
-    required String? filePath,
-    required String fileName,
-  }) async {
-    await _settingsBox.put('custom_audio_path', filePath);
-    await _settingsBox.put('custom_audio_name', fileName);
-    await _settingsBox.put('channel_version', _channelVersion + 1);
-    await _recreateNotificationChannel();
-  }
-
-  static AndroidNotificationDetails _buildAlarmDetails({
+  static AndroidNotificationDetails _buildNotificationDetails({
     required String actionLabel,
   }) {
-    final audioPath = customAudioPath;
-    final hasValidCustomFile =
-        audioPath != null && audioPath.isNotEmpty && File(audioPath).existsSync();
-
-    final AndroidNotificationSound? sound = hasValidCustomFile
-        ? UriAndroidNotificationSound(Uri.file(audioPath).toString())
-        : null;
-
     return AndroidNotificationDetails(
       _currentChannelId,
-      'Alarm Ibadah Nadyahsa ($_channelVersion)',
-      channelDescription: 'Alarm pengingat waktu sholat dan ibadah harian',
+      'Pengingat Ibadah Nadyahsa ($_channelVersion)',
+      channelDescription: 'Notifikasi pengingat waktu sholat dan ibadah harian',
       importance: Importance.max,
       priority: Priority.max,
-      playSound: true,
-      sound: sound,
+      playSound: true, // Memakai suara default perangkat
       enableVibration: isVibrateEnabled,
       vibrationPattern: isVibrateEnabled
-          ? Int64List.fromList([0, 800, 400, 800, 400, 800])
+          ? Int64List.fromList([0, 600, 300, 600])
           : null,
       fullScreenIntent: true,
-      category: AndroidNotificationCategory.alarm,
+      category: AndroidNotificationCategory.reminder,
       visibility: NotificationVisibility.public,
-      audioAttributesUsage: AudioAttributesUsage.alarm,
-      // FLAG_INSISTENT (4): Suara & getar alarm berulang terus sampai di-dismiss / snooze
-      additionalFlags: Int32List.fromList(<int>[4]),
       actions: <AndroidNotificationAction>[
         AndroidNotificationAction(
           'SNOOZE_ACTION',
@@ -198,7 +156,7 @@ class NotificationService {
       scheduledDate = scheduledDate.add(const Duration(days: 1));
     }
 
-    final androidDetails = _buildAlarmDetails(
+    final androidDetails = _buildNotificationDetails(
       actionLabel: 'Snooze (${reminder.snoozeMinutes} mnt)',
     );
 
@@ -217,27 +175,27 @@ class NotificationService {
     );
   }
 
-  /// Tes cepat 5 detik untuk menguji suara & getar pilihan pengguna
+  /// Tes cepat 5 detik memakai suara default perangkat
   static Future<void> scheduleTestAlarm5Seconds() async {
     final testTime = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5));
-    final androidDetails = _buildAlarmDetails(
+    final androidDetails = _buildNotificationDetails(
       actionLabel: 'Snooze (5 mnt)',
     );
 
     await _plugin.zonedSchedule(
       8888,
-      'Tes Alarm Nadyahsa',
-      'Suara: $customAudioName',
+      'Tes Pengingat Nadyahsa',
+      'Suara notifikasi default perangkat aktif.',
       testTime,
       NotificationDetails(android: androidDetails),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
-      payload: '8888|Tes Alarm Nadyahsa|5',
+      payload: '8888|Tes Pengingat Nadyahsa|5',
     );
   }
 
-  /// Menjadwalkan ulang alarm setelah tombol Snooze ditekan
+  /// Menjadwalkan ulang setelah tombol Snooze ditekan
   static Future<void> scheduleSnooze({
     required int notificationId,
     required String title,
@@ -246,7 +204,7 @@ class NotificationService {
     final snoozeTime =
         tz.TZDateTime.now(tz.local).add(Duration(minutes: snoozeMinutes));
 
-    final androidDetails = _buildAlarmDetails(
+    final androidDetails = _buildNotificationDetails(
       actionLabel: 'Snooze ($snoozeMinutes mnt)',
     );
 
