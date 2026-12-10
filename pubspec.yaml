@@ -24,7 +24,8 @@ dependencies:
   uuid: ^4.4.2
   # Pemutar audio & pengatur volume
   just_audio: ^0.9.33
-  file_picker: ^9.0.0
+  file_picker: ^13.6.1
+  
   
 
 dev_dependencies:
