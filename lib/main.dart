@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'core/theme/app_theme.dart';
 import 'screens/main_nav/main_nav_screen.dart';
 import 'services/hive_service.dart';
@@ -13,6 +14,7 @@ void main() async {
   await initializeDateFormatting('id_ID', null);
   await HiveService.init();
   await NotificationService.init();
+  await Hive.openBox('ibadah_notes_box');
 
   // Jadwalkan ulang semua pengingat yang aktif saat aplikasi dibuka
   for (final reminder in HiveService.remindersBox.values) {
