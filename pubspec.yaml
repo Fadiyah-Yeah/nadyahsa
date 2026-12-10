@@ -25,6 +25,7 @@ dependencies:
   # Pemutar audio & pengatur volume
   just_audio: ^0.9.33
   file_picker: ^13.6.1
+  path_provider: ^2.1.6
   
   
 
