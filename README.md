@@ -59,7 +59,7 @@ nadyahsa/
 
 1. **Clone repositori ini**
    ```bash
-   git clone [https://github.com/username-kamu/nadyahsa.git](https://github.com/username-kamu/nadyahsa.git)
+   git clone [https://github.com/Fadiyah-Yeah/nadyahsa.git](https://github.com/Fadiyah-Yeah/nadyahsa.git)
    cd nadyahsa
    ```
 2. **Unduh semua dependensi**
