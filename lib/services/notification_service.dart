@@ -1,5 +1,9 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import '../models/reminder_model.dart';
@@ -22,15 +26,42 @@ void notificationTapBackground(NotificationResponse response) {
   }
 }
 
-/// Service penjadwalan alarm harian sholat & ibadah custom lengkap dengan tombol Snooze.
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
- static Future<void> init() async {
+  static const String _settingsBoxName = 'alarm_settings_box';
+
+  // Getter pengaturan tersimpan
+  static Box get _settingsBox => Hive.box(_settingsBoxName);
+
+  static bool get isVibrateEnabled =>
+      _settingsBox.get('vibrate_enabled', defaultValue: true) as bool;
+
+  static String? get customAudioPath =>
+      _settingsBox.get('custom_audio_path') as String?;
+
+  static String get customAudioName =>
+      _settingsBox.get('custom_audio_name', defaultValue: 'Nada Alarm Bawaan')
+          as String;
+
+  static int get _channelVersion =>
+      _settingsBox.get('channel_version', defaultValue: 1) as int;
+
+  static String get _currentChannelId => 'nadyahsa_alarm_ch_$_channelVersion';
+
+  static Future<void> init() async {
+    if (!Hive.isBoxOpen(_settingsBoxName)) {
+      await Hive.openBox(_settingsBoxName);
+    }
+
     tz.initializeTimeZones();
-    final timeZoneInfo = await FlutterTimezone.getLocalTimezone();
-    tz.setLocalLocation(tz.getLocation(timeZoneInfo.identifier));
+    try {
+      final timeZoneInfo = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(timeZoneInfo.identifier));
+    } catch (_) {
+      tz.setLocalLocation(tz.getLocation('Asia/Jakarta'));
+    }
 
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
     const iosInit = DarwinInitializationSettings(
@@ -50,14 +81,105 @@ class NotificationService {
       onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
     );
 
-    // Minta izin notifikasi & exact alarm pada Android 13+
     final androidImpl = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
+
     await androidImpl?.requestNotificationsPermission();
     await androidImpl?.requestExactAlarmsPermission();
+
+    await _recreateNotificationChannel();
   }
 
-  /// Menjadwalkan pengingat harian pada jam & menit yang ditentukan user
+  /// Membuat ulang channel notifikasi setiap kali suara atau getar diubah
+  static Future<void> _recreateNotificationChannel() async {
+    final androidImpl = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (androidImpl == null) return;
+
+    final audioPath = customAudioPath;
+    final hasValidCustomFile =
+        audioPath != null && audioPath.isNotEmpty && File(audioPath).existsSync();
+
+    final AndroidNotificationSound? sound = hasValidCustomFile
+        ? UriAndroidNotificationSound(Uri.file(audioPath).toString())
+        : null;
+
+    await androidImpl.createNotificationChannel(
+      AndroidNotificationChannel(
+        _currentChannelId,
+        'Alarm Ibadah Nadyahsa ($_channelVersion)',
+        description: 'Alarm pengingat waktu sholat dan ibadah harian',
+        importance: Importance.max,
+        playSound: true,
+        sound: sound,
+        enableVibration: isVibrateEnabled,
+        vibrationPattern: isVibrateEnabled
+            ? Int64List.fromList([0, 800, 400, 800, 400, 800])
+            : null,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+      ),
+    );
+  }
+
+  /// Simpan pengaturan getar ON/OFF & perbarui channel
+  static Future<void> setVibrateEnabled(bool enabled) async {
+    await _settingsBox.put('vibrate_enabled', enabled);
+    await _settingsBox.put('channel_version', _channelVersion + 1);
+    await _recreateNotificationChannel();
+  }
+
+  /// Simpan file musik pilihan pengguna & perbarui channel
+  static Future<void> setCustomAudio({
+    required String? filePath,
+    required String fileName,
+  }) async {
+    await _settingsBox.put('custom_audio_path', filePath);
+    await _settingsBox.put('custom_audio_name', fileName);
+    await _settingsBox.put('channel_version', _channelVersion + 1);
+    await _recreateNotificationChannel();
+  }
+
+  static AndroidNotificationDetails _buildAlarmDetails({
+    required String actionLabel,
+  }) {
+    final audioPath = customAudioPath;
+    final hasValidCustomFile =
+        audioPath != null && audioPath.isNotEmpty && File(audioPath).existsSync();
+
+    final AndroidNotificationSound? sound = hasValidCustomFile
+        ? UriAndroidNotificationSound(Uri.file(audioPath).toString())
+        : null;
+
+    return AndroidNotificationDetails(
+      _currentChannelId,
+      'Alarm Ibadah Nadyahsa ($_channelVersion)',
+      channelDescription: 'Alarm pengingat waktu sholat dan ibadah harian',
+      importance: Importance.max,
+      priority: Priority.max,
+      playSound: true,
+      sound: sound,
+      enableVibration: isVibrateEnabled,
+      vibrationPattern: isVibrateEnabled
+          ? Int64List.fromList([0, 800, 400, 800, 400, 800])
+          : null,
+      fullScreenIntent: true,
+      category: AndroidNotificationCategory.alarm,
+      visibility: NotificationVisibility.public,
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+      // FLAG_INSISTENT (4): Suara & getar alarm berulang terus sampai di-dismiss / snooze
+      additionalFlags: Int32List.fromList(<int>[4]),
+      actions: <AndroidNotificationAction>[
+        AndroidNotificationAction(
+          'SNOOZE_ACTION',
+          actionLabel,
+          showsUserInterface: false,
+          cancelNotification: true,
+        ),
+      ],
+    );
+  }
+
+  /// Menjadwalkan pengingat harian
   static Future<void> scheduleDailyReminder(ReminderModel reminder) async {
     await cancelReminder(reminder.notificationId);
     if (!reminder.isEnabled) return;
@@ -72,25 +194,12 @@ class NotificationService {
       reminder.minute,
     );
 
-    // Jika jam hari ini sudah lewat, jadwalkan otomatis untuk keesokan harinya
-    if (scheduledDate.isBefore(now)) {
+    if (!scheduledDate.isAfter(now)) {
       scheduledDate = scheduledDate.add(const Duration(days: 1));
     }
 
-    final androidDetails = AndroidNotificationDetails(
-      'nadyahsa_alarm_channel',
-      'Pengingat Sholat & Ibadah',
-      channelDescription: 'Alarm pengingat waktu sholat dan ibadah harian Nadyahsa',
-      importance: Importance.max,
-      priority: Priority.high,
-      actions: <AndroidNotificationAction>[
-        AndroidNotificationAction(
-          'SNOOZE_ACTION',
-          'Snooze (${reminder.snoozeMinutes} mnt)',
-          showsUserInterface: false,
-          cancelNotification: true,
-        ),
-      ],
+    final androidDetails = _buildAlarmDetails(
+      actionLabel: 'Snooze (${reminder.snoozeMinutes} mnt)',
     );
 
     await _plugin.zonedSchedule(
@@ -102,9 +211,29 @@ class NotificationService {
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
-      matchDateTimeComponents: DateTimeComponents.time, // Berulang setiap hari
+      matchDateTimeComponents: DateTimeComponents.time,
       payload:
           '${reminder.notificationId}|${reminder.title}|${reminder.snoozeMinutes}',
+    );
+  }
+
+  /// Tes cepat 5 detik untuk menguji suara & getar pilihan pengguna
+  static Future<void> scheduleTestAlarm5Seconds() async {
+    final testTime = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5));
+    final androidDetails = _buildAlarmDetails(
+      actionLabel: 'Snooze (5 mnt)',
+    );
+
+    await _plugin.zonedSchedule(
+      8888,
+      'Tes Alarm Nadyahsa',
+      'Suara: $customAudioName',
+      testTime,
+      NotificationDetails(android: androidDetails),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      payload: '8888|Tes Alarm Nadyahsa|5',
     );
   }
 
@@ -117,12 +246,8 @@ class NotificationService {
     final snoozeTime =
         tz.TZDateTime.now(tz.local).add(Duration(minutes: snoozeMinutes));
 
-    const androidDetails = AndroidNotificationDetails(
-      'nadyahsa_alarm_channel',
-      'Pengingat Sholat & Ibadah',
-      channelDescription: 'Pengingat ulang setelah snooze',
-      importance: Importance.max,
-      priority: Priority.high,
+    final androidDetails = _buildAlarmDetails(
+      actionLabel: 'Snooze ($snoozeMinutes mnt)',
     );
 
     await _plugin.zonedSchedule(
@@ -130,10 +255,11 @@ class NotificationService {
       'Pengingat Ulang: $title',
       'Waktu tunda ($snoozeMinutes menit) telah selesai.',
       snoozeTime,
-      const NotificationDetails(android: androidDetails),
+      NotificationDetails(android: androidDetails),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
+      payload: '$notificationId|$title|$snoozeMinutes',
     );
   }
 
