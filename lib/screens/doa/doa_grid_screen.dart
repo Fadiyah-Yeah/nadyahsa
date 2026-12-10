@@ -8,16 +8,13 @@ import 'package:nadyasa/widgets/impasto_card.dart';
 class DoaGridScreen extends StatelessWidget {
   final String folderId;
 
-  const DoaGridScreen({
-    super.key,
-    required this.folderId,
-  });
+  const DoaGridScreen({super.key, required this.folderId});
 
   @override
   Widget build(BuildContext context) {
-    final box = Hive.box< DoaFolderModel >('doa_folders_box');
+    final box = Hive.box<DoaFolderModel>('doa_folders_box');
 
-    return ValueListenableBuilder< Box< DoaFolderModel > >(
+    return ValueListenableBuilder<Box<DoaFolderModel>>(
       valueListenable: box.listenable(keys: [folderId]),
       builder: (context, folderBox, _) {
         final folder = folderBox.get(folderId);
@@ -86,7 +83,7 @@ class DoaGridScreen extends StatelessWidget {
                     crossAxisCount: 2,
                     mainAxisSpacing: 14,
                     crossAxisSpacing: 14,
-                    childAspectRatio: 0.86,
+                    childAspectRatio: 0.78,
                   ),
                   itemCount: items.length,
                   itemBuilder: (context, index) {
@@ -134,7 +131,7 @@ class DoaGridScreen extends StatelessWidget {
                                 SizedBox(
                                   height: 28,
                                   width: 28,
-                                  child: PopupMenuButton< String >(
+                                  child: PopupMenuButton<String>(
                                     padding: EdgeInsets.zero,
                                     iconSize: 18,
                                     color: AppColors.cardWhite,
@@ -167,9 +164,11 @@ class DoaGridScreen extends StatelessWidget {
                                         value: 'edit',
                                         child: Row(
                                           children: [
-                                            Icon(Icons.edit_rounded,
-                                                size: 18,
-                                                color: AppColors.textPrimary),
+                                            Icon(
+                                              Icons.edit_rounded,
+                                              size: 18,
+                                              color: AppColors.textPrimary,
+                                            ),
                                             SizedBox(width: 8),
                                             Text('Edit Doa'),
                                           ],
@@ -179,10 +178,12 @@ class DoaGridScreen extends StatelessWidget {
                                         value: 'delete',
                                         child: Row(
                                           children: [
-                                            Icon(Icons.delete_outline_rounded,
-                                                size: 18,
-                                                color: AppColors
-                                                    .targetReachedCoral),
+                                            Icon(
+                                              Icons.delete_outline_rounded,
+                                              size: 18,
+                                              color:
+                                                  AppColors.targetReachedCoral,
+                                            ),
                                             SizedBox(width: 8),
                                             Text(
                                               'Hapus',
@@ -225,16 +226,18 @@ class DoaGridScreen extends StatelessWidget {
                                 ),
                               ),
                             const SizedBox(height: 6),
-                            Text(
-                              (doa.translation ?? '').isNotEmpty
-                                  ? doa.translation!
-                                  : doa.latinText,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 12,
-                                height: 1.35,
+                            Flexible(
+                              child: Text(
+                                (doa.translation ?? '').isNotEmpty
+                                    ? doa.translation!
+                                    : doa.latinText,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12,
+                                  height: 1.35,
+                                ),
                               ),
                             ),
                           ],
@@ -256,11 +259,13 @@ class DoaGridScreen extends StatelessWidget {
   }) {
     final isEdit = existingDoa != null && index != null;
     final titleCtrl = TextEditingController(text: existingDoa?.title ?? '');
-    final arabicCtrl =
-        TextEditingController(text: existingDoa?.arabicText ?? '');
+    final arabicCtrl = TextEditingController(
+      text: existingDoa?.arabicText ?? '',
+    );
     final latinCtrl = TextEditingController(text: existingDoa?.latinText ?? '');
-    final transCtrl =
-        TextEditingController(text: existingDoa?.translation ?? '');
+    final transCtrl = TextEditingController(
+      text: existingDoa?.translation ?? '',
+    );
 
     showModalBottomSheet(
       context: context,
@@ -362,7 +367,8 @@ class DoaGridScreen extends StatelessWidget {
                     if (title.isEmpty) return;
 
                     final newDoa = DoaItemModel(
-                      id: existingDoa?.id ??
+                      id:
+                          existingDoa?.id ??
                           DateTime.now().millisecondsSinceEpoch.toString(),
                       title: title,
                       arabicText: arabicCtrl.text.trim().isEmpty
@@ -374,7 +380,7 @@ class DoaGridScreen extends StatelessWidget {
                           : transCtrl.text.trim(),
                     );
 
-                    final updatedItems = List< DoaItemModel >.from(folder.items);
+                    final updatedItems = List<DoaItemModel>.from(folder.items);
                     if (isEdit) {
                       updatedItems[index] = newDoa;
                     } else {
@@ -430,7 +436,7 @@ class DoaGridScreen extends StatelessWidget {
           ),
           TextButton(
             onPressed: () async {
-              final updatedItems = List< DoaItemModel >.from(folder.items)
+              final updatedItems = List<DoaItemModel>.from(folder.items)
                 ..removeAt(index);
               folder.items = updatedItems;
               await folder.save();
