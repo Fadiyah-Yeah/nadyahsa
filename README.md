@@ -1,4 +1,5 @@
 # Nadyahsa
+<img width="2048" height="2048" alt="App_Logo" src="https://github.com/user-attachments/assets/2847a52d-e371-4e17-a659-a34a2dbbe64e" />
 
 Aplikasi pendamping ibadah harian berbasis **Flutter** yang dirancang *offline-first* dengan antarmuka lembut bertema *pastel oil painting* (impasto). Membantu mencatat target ibadah harian, membaca kumpulan doa dan dzikir lengkap dengan tasbih digital, serta mengatur pengingat waktu sholat wajib maupun ibadah sunnah langsung di perangkat.
 
