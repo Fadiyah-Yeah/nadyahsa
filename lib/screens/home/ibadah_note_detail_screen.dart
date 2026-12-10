@@ -10,6 +10,10 @@ class IbadahNoteDetailScreen extends StatelessWidget {
 
   const IbadahNoteDetailScreen({super.key, required this.noteId});
 
+  void _sortTodos(IbadahNoteModel note) {
+    note.todos.sort((a, b) => a.sortMinutes.compareTo(b.sortMinutes));
+  }
+
   @override
   Widget build(BuildContext context) {
     final box = Hive.box('ibadah_notes_box');
@@ -27,6 +31,7 @@ class IbadahNoteDetailScreen extends StatelessWidget {
         }
 
         final note = IbadahNoteModel.fromMap(raw);
+        _sortTodos(note);
         final cardColor = Color(note.colorValue);
 
         return Scaffold(
@@ -187,10 +192,9 @@ class IbadahNoteDetailScreen extends StatelessWidget {
                                   box,
                                   note,
                                   existingTodo: todo,
-                                  index: index,
                                 );
                               } else if (val == 'delete') {
-                                note.todos.removeAt(index);
+                                note.todos.removeWhere((t) => t.id == todo.id);
                                 await box.put(note.id, note.toMap());
                               }
                             },
@@ -236,19 +240,18 @@ class IbadahNoteDetailScreen extends StatelessWidget {
     Box box,
     IbadahNoteModel note, {
     IbadahTodoItem? existingTodo,
-    int? index,
   }) {
-    final isEdit = existingTodo != null && index != null;
+    final isEdit = existingTodo != null;
     final titleCtrl = TextEditingController(text: existingTodo?.title ?? '');
     final timeCtrl = TextEditingController(text: existingTodo?.timeLabel ?? '');
     final quickTimes = [
+      'Tahajud',
       'Subuh',
       'Dhuha',
       'Dzuhur',
       'Ashar',
       'Maghrib',
       'Isya',
-      'Tahajud',
     ];
 
     showModalBottomSheet(
@@ -354,11 +357,13 @@ class IbadahNoteDetailScreen extends StatelessWidget {
                   );
 
                   if (isEdit) {
-                    note.todos[index] = item;
+                    final idx = note.todos.indexWhere((t) => t.id == existingTodo.id);
+                    if (idx != -1) note.todos[idx] = item;
                   } else {
                     note.todos.add(item);
                   }
 
+                  _sortTodos(note);
                   await box.put(note.id, note.toMap());
                   if (ctx.mounted) Navigator.pop(ctx);
                 },
